@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fa55b"/>
+      <stop offset="1" stop-color="#1f6f3a"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- greenhouse frame -->
+  <path d="M48 196V120L128 60l80 60v76z" fill="#e8f6ec" fill-opacity=".22" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M128 60v136M48 120h160M88 90v106M168 90v106" stroke="#fff" stroke-width="6" stroke-opacity=".7" fill="none"/>
+  <!-- sprout -->
+  <path d="M128 196v-44" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+  <path d="M128 160c-4-22-22-32-40-30 2 20 18 32 40 30z" fill="#fff"/>
+  <path d="M128 150c4-24 24-36 44-34-2 22-20 36-44 34z" fill="#fff"/>
+  <path d="M36 198h184" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+</svg>

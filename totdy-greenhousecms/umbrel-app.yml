@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: totdy-greenhousecms
+category: finance
+name: GreenhouseCMS
+version: "0.1.0"
+tagline: Track greenhouse harvests, activity and revenue
+description: >-
+  GreenhouseCMS is a small management app for a greenhouse. Log harvests per
+  plant and destination, then follow weekly, monthly and yearly activity and
+  revenue with tables and charts. Data is stored in a local SQLite database
+  inside your Umbrel's app data folder.
+releaseNotes: >-
+  First Umbrel release.
+developer: totdy
+website: https://github.com/totdy/GreenhouseCMS
+dependencies: []
+repo: https://github.com/totdy/GreenhouseCMS
+support: https://github.com/totdy/GreenhouseCMS/issues
+port: 3355
+gallery:
+  - https://github.com/user-attachments/assets/97654b7a-8cb0-4841-a6ba-beae0b02ca18
+  - https://github.com/user-attachments/assets/6d457f1e-0d34-4526-8b11-4aa8e37085b7
+  - https://github.com/user-attachments/assets/a86e1802-6ea7-43c6-836f-a6bf378eff7f
+icon: https://raw.githubusercontent.com/totdy/GreenhouseCMS/main/totdy-greenhousecms/icon.svg
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: totdy
+submission: https://github.com/totdy/GreenhouseCMS
