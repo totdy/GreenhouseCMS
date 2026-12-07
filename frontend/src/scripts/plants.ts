@@ -21,7 +21,8 @@ export const PLANT_TYPES = {
   RedBeet: { unit: "kg" },
   SaltedCucumbers: { unit: "kg" },
   MiniPepper: { unit: "box" },
-  Corn: { unit: "piece" }
+  Corn: { unit: "piece" },
+  MiniCucumber: { unit: "box" }
 } as const satisfies Record<string, { unit: CountUnit }>
 
 export type PlantType = keyof typeof PLANT_TYPES

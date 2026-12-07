@@ -3,11 +3,13 @@ import ChartDataLabels from "chartjs-plugin-datalabels";
 import Chart from "chart.js/auto";
 Chart.register(ChartDataLabels);
 
+import type { ChartDataset } from "chart.js";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { MonthlyActivityItem, YearlyActivityItem } from "@/scripts/types";
 import { GetActivityByMonth } from "@/scripts/api";
 import { type PlantType } from "@/scripts/plants";
-import { getCssVar } from "@/scripts/functions";
+import { getCssVar, syncDatasets } from "@/scripts/functions";
+import { yearBgColorVar, yearColorVar, type YearData } from "@/scripts/years";
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
@@ -15,14 +17,16 @@ const { t } = useI18n();
 const MONTH_LABELS = [t("common.month.jan"), t("common.month.feb"), t("common.month.mar"), t("common.month.apr"), t("common.month.may"), t("common.month.jun"), t("common.month.jul"), t("common.month.aug"), t("common.month.sep"), t("common.month.oct"), t("common.month.nov"), t("common.month.dec")];
 
 const props = defineProps<{
-    data: YearlyActivityItem[];
-    year: number;
+    data: YearData<YearlyActivityItem>[];
     plant: PlantType;
 }>();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
 let chart: Chart | null = null;
+
+// Years currently drawn, in dataset order.
+let shownYears: number[] = [];
 
 const selectedMonth = ref<{ label: string; entries: MonthlyActivityItem[] } | null>(null);
 const loadingMonth = ref(false);
@@ -41,6 +45,26 @@ function monthlyCounts(data: YearlyActivityItem[], plant: string): number[] {
     return buckets;
 }
 
+// One year: a single bar series named after the plant. Several years: one series per year.
+function buildDatasets(data: YearData<YearlyActivityItem>[]): ChartDataset<"bar">[] {
+    if (data.length > 1) {
+        return data.map(({ year, data: rows }) => ({
+            label: String(year),
+            data: monthlyCounts(rows, props.plant),
+            borderColor: getCssVar(yearColorVar(year)),
+            backgroundColor: getCssVar(yearBgColorVar(year)),
+            borderWidth: 1.5,
+        }));
+    }
+    return [{
+        label: chartLabel.value,
+        data: monthlyCounts(data[0]?.data ?? [], props.plant),
+        borderColor: getCssVar("--primary"),
+        backgroundColor: getCssVar("--primary05"),
+        borderWidth: 1.5,
+    }];
+}
+
 function initChart() {
     if (!canvasRef.value) return;
 
@@ -51,15 +75,7 @@ function initChart() {
         type: "bar",
         data: {
             labels: [...MONTH_LABELS],
-            datasets: [
-                {
-                    label: chartLabel.value,
-                    data: Array(12).fill(0),
-                    borderColor: getCssVar("--primary"),
-                    backgroundColor: getCssVar("--primary05"),
-                    borderWidth: 1.5,
-                },
-            ],
+            datasets: [],
         },
         options: {
             responsive: true,
@@ -70,16 +86,18 @@ function initChart() {
                     selectedMonth.value = null;
                     return;
                 }
+                const year = shownYears[element.datasetIndex];
+                if (year === undefined) return;
                 const monthIndex = element.index;
                 const month = monthIndex + 1;
                 loadingMonth.value = true;
                 try {
-                    const resp = await GetActivityByMonth(props.year, month);
+                    const resp = await GetActivityByMonth(year, month);
                     const entries = resp.data.filter(
                         (row) => row.plant_type === props.plant
                     );
                     selectedMonth.value = {
-                        label: MONTH_LABELS[monthIndex] || "",
+                        label: `${MONTH_LABELS[monthIndex] || ""} ${year}`,
                         entries,
                     };
                 } catch {
@@ -120,31 +138,19 @@ function initChart() {
 }
 
 async function applyData() {
-    if (!chart) return;
     await nextTick();
+    if (!chart) return;
 
-    const dataset = chart.data.datasets[0];
-    if (!dataset) return;
-
-    dataset.label = chartLabel.value;
-    (dataset.data as number[]).splice(
-        0, 12, ...monthlyCounts(props.data, props.plant)
-    );
-
+    shownYears = props.data.map((entry) => entry.year);
+    syncDatasets(chart, buildDatasets(props.data) as ChartDataset[]);
     chart.update();
 }
 
 watch(
     () => [props.data, props.plant] as const,
-    ([data]) => {
+    () => {
         if (!chart) return;
         selectedMonth.value = null;
-        if (!data.length) {
-            const dataset = chart.data.datasets[0];
-            if (dataset) (dataset.data as number[]).fill(0);
-            chart.update();
-            return;
-        }
         void applyData();
     },
     { deep: true },
@@ -152,7 +158,7 @@ watch(
 
 onMounted(() => {
     initChart();
-    if (props.data.length) void applyData();
+    void applyData();
 });
 </script>
 

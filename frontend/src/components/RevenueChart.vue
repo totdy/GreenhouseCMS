@@ -3,11 +3,13 @@ import ChartDataLabels from "chartjs-plugin-datalabels";
 import Chart from "chart.js/auto";
 Chart.register(ChartDataLabels);
 
+import type { ChartDataset } from "chart.js";
 import { nextTick, onMounted, ref, watch } from "vue";
 import type { MonthlyRevenueItem, YearlyRevenueItem } from "@/scripts/types";
 import { GetRevenueByMonth } from "@/scripts/api";
 import { DESTINATION_LIST, type Destination } from "@/scripts/destinations";
-import { getCssVar } from "@/scripts/functions";
+import { getCssVar, syncDatasets } from "@/scripts/functions";
+import { yearBgColorVar, yearColorVar, type YearData } from "@/scripts/years";
 
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
@@ -18,25 +20,57 @@ const DESTINATION_BG_COLOR_VARS = ["--primary05", "--secondary05", "--success05"
 const SLOVYANSKIY = DESTINATION_LIST[0];
 
 const props = defineProps<{
-    data: YearlyRevenueItem[];
-    year: number;
+    data: YearData<YearlyRevenueItem>[];
 }>();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
 let chart: Chart | null = null;
 
+// Years currently drawn, in dataset order (one entry when showing a single year).
+let shownYears: number[] = [];
+// Several years: one line per year with total revenue. One year: one line per destination.
+const isCompare = () => shownYears.length > 1;
+
 const selectedMonth = ref<{ label: string; entries: MonthlyRevenueItem[] } | null>(null);
 const loadingMonth = ref(false);
 
-function monthlyTotals(data: YearlyRevenueItem[], destination: Destination): number[] {
+function monthlyTotals(data: YearlyRevenueItem[], destination?: Destination): number[] {
     const buckets = Array(12).fill(0);
     for (const row of data) {
-        if (row.destination === destination) {
+        if (!destination || row.destination === destination) {
             buckets[row.month - 1] += row.revenue;
         }
     }
     return buckets;
+}
+
+function buildDatasets(data: YearData<YearlyRevenueItem>[]): ChartDataset<"line">[] {
+    if (data.length > 1) {
+        return data.map(({ year, data: rows }) => ({
+            label: String(year),
+            data: monthlyTotals(rows),
+            borderColor: getCssVar(yearColorVar(year)),
+            backgroundColor: getCssVar(yearBgColorVar(year)),
+            fill: true,
+            tension: 0.3,
+            pointHoverRadius: 8,
+            pointHitRadius: 16,
+        }));
+    }
+
+    const rows = data[0]?.data ?? [];
+    return DESTINATION_LIST.map((destination, index) => ({
+        label: t(`common.destination.${destination}`),
+        data: monthlyTotals(rows, destination),
+        borderColor: getCssVar(DESTINATION_COLOR_VARS[index] ?? "--primary"),
+        backgroundColor: getCssVar(DESTINATION_BG_COLOR_VARS[index] ?? "--primary05"),
+        fill: true,
+        order: destination === SLOVYANSKIY ? 1 : 0,
+        tension: 0.3,
+        pointHoverRadius: 8,
+        pointHitRadius: 16,
+    }));
 }
 
 function initChart() {
@@ -49,19 +83,7 @@ function initChart() {
         type: "line",
         data: {
             labels: [...MONTH_LABELS],
-            datasets: DESTINATION_LIST.map((destination, index) => {
-                return {
-                    label: t(`common.destination.${destination}`),
-                    data: Array(12).fill(0),
-                    borderColor: getCssVar(DESTINATION_COLOR_VARS[index] ?? "--primary"),
-                    backgroundColor: getCssVar(DESTINATION_BG_COLOR_VARS[index] ?? "--primary05"),
-                    fill: true,
-                    order: destination === SLOVYANSKIY ? 1 : 0,
-                    tension: 0.3,
-                    pointHoverRadius: 8,
-                    pointHitRadius: 16,
-                };
-            }),
+            datasets: [],
         },
         options: {
             responsive: true,
@@ -72,13 +94,15 @@ function initChart() {
                     selectedMonth.value = null;
                     return;
                 }
+                const year = isCompare() ? shownYears[element.datasetIndex] : shownYears[0];
+                if (year === undefined) return;
                 const monthIndex = element.index;
                 const month = monthIndex + 1;
                 loadingMonth.value = true;
                 try {
-                    const resp = await GetRevenueByMonth(props.year, month);
+                    const resp = await GetRevenueByMonth(year, month);
                     selectedMonth.value = {
-                        label: MONTH_LABELS[monthIndex] || "",
+                        label: `${MONTH_LABELS[monthIndex] || ""} ${year}`,
                         entries: resp.data,
                     };
                 } catch {
@@ -108,6 +132,7 @@ function initChart() {
                     color: getCssVar("--text"),
                     font: { size: 11 },
                     display: (ctx) => {
+                        if (isCompare()) return (Number(ctx.dataset.data[ctx.dataIndex]) || 0) > 0;
                         const values = ctx.chart.data.datasets.map(
                             (dataset) => Number(dataset.data[ctx.dataIndex]) || 0,
                         );
@@ -115,7 +140,8 @@ function initChart() {
                         return highestRevenue > 0
                             && ctx.datasetIndex === values.indexOf(highestRevenue);
                     },
-                    formatter: (_value, ctx) => {
+                    formatter: (value, ctx) => {
+                        if (isCompare()) return `€${(Number(value) || 0).toLocaleString()}`;
                         const total = ctx.chart.data.datasets.reduce(
                             (sum, dataset) => sum + (Number(dataset.data[ctx.dataIndex]) || 0),
                             0,
@@ -131,42 +157,28 @@ function initChart() {
     });
 }
 
-async function applyData(data: YearlyRevenueItem[]) {
-    if (!chart) return;
+async function applyData() {
     await nextTick();
+    if (!chart) return;
 
-    DESTINATION_LIST.forEach((destination, index) => {
-        const dataset = chart?.data.datasets[index];
-        if (!dataset) return;
-
-        (dataset.data as number[]).splice(
-            0, 12, ...monthlyTotals(data, destination)
-        );
-    });
-
+    shownYears = props.data.map((entry) => entry.year);
+    syncDatasets(chart, buildDatasets(props.data) as ChartDataset[]);
     chart.update();
 }
 
 watch(
     () => props.data,
-    (data) => {
+    () => {
         if (!chart) return;
         selectedMonth.value = null;
-        if (!data.length) {
-            chart.data.datasets.forEach((dataset) => {
-                (dataset.data as number[]).fill(0);
-            });
-            chart.update();
-            return;
-        }
-        void applyData(data);
+        void applyData();
     },
     { deep: true },
 );
 
 onMounted(() => {
     initChart();
-    if (props.data.length) void applyData(props.data);
+    void applyData();
 });
 </script>
 

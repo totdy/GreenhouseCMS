@@ -8,50 +8,56 @@ import ActivityWeekly from '@/components/ActivityWeekly.vue';
 import { GetActivityByYear, GetActivityByWeek, GetRevenueByYear } from "@/scripts/api";
 import type { YearlyActivityItem, YearlyRevenueItem, WeeklyActivityItem } from "@/scripts/types";
 import { DEFAULT_PLANT, PLANT_LIST, type PlantType } from "@/scripts/plants";
+import { availableYears, type YearData } from "@/scripts/years";
 
 import { ref, watch } from 'vue';
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
 
-const chartYear = ref(new Date().getFullYear());
+const YEARS = availableYears();
+
+// Sorted oldest first; at least one year is always selected.
+const selectedYears = ref<number[]>([new Date().getFullYear()]);
 const selectedPlant = ref<PlantType>(DEFAULT_PLANT);
 
-const activityData = ref<YearlyActivityItem[]>([]);
-const revenueData = ref<YearlyRevenueItem[]>([]);
-const weeklyActivityData = ref<WeeklyActivityItem[]>([]);
+const activityData = ref<YearData<YearlyActivityItem>[]>([]);
+const revenueData = ref<YearData<YearlyRevenueItem>[]>([]);
+const weeklyActivityData = ref<YearData<WeeklyActivityItem>[]>([]);
 
-async function loadActivityData() {
-  try {
-    const resp = await GetActivityByYear(chartYear.value);
-    activityData.value = resp?.data ?? [];
-  } catch (err) {
-    console.error("Failed to load activity data:", err);
+function toggleYear(year: number) {
+  const years = selectedYears.value;
+  if (years.includes(year)) {
+    if (years.length > 1) selectedYears.value = years.filter((y) => y !== year);
+  } else {
+    selectedYears.value = [...years, year].sort((a, b) => a - b);
   }
 }
 
-async function loadWeeklyActivityData() {
-  try {
-    const resp = await GetActivityByWeek(chartYear.value);
-    weeklyActivityData.value = resp?.data ?? [];
-  } catch (err) {
-    console.error("Failed to load weekly activity data:", err);
-  }
+function loadForYears<T>(years: number[], load: (year: number) => Promise<{ data: T[] }>): Promise<YearData<T>[]> {
+  return Promise.all(years.map(async (year) => ({ year, data: (await load(year))?.data ?? [] })));
 }
 
-async function loadRevenueData() {
-  try {
-    const resp = await GetRevenueByYear(chartYear.value);
-    revenueData.value = resp?.data ?? [];
-  } catch (err) {
-    console.error("Failed to load revenue data:", err);
-  }
-}
+// Ignore responses from an older selection that arrive after a newer one.
+let requestId = 0;
 
-watch(chartYear, () => {
-  loadActivityData();
-  loadWeeklyActivityData();
-  loadRevenueData();
+watch(selectedYears, async (years) => {
+  const id = ++requestId;
+  const [activity, weekly, revenue] = await Promise.allSettled([
+    loadForYears(years, GetActivityByYear),
+    loadForYears(years, GetActivityByWeek),
+    loadForYears(years, GetRevenueByYear),
+  ]);
+  if (id !== requestId) return;
+
+  if (activity.status === "fulfilled") activityData.value = activity.value;
+  else console.error("Failed to load activity data:", activity.reason);
+
+  if (weekly.status === "fulfilled") weeklyActivityData.value = weekly.value;
+  else console.error("Failed to load weekly activity data:", weekly.reason);
+
+  if (revenue.status === "fulfilled") revenueData.value = revenue.value;
+  else console.error("Failed to load revenue data:", revenue.reason);
 }, { immediate: true });
 </script>
 
@@ -60,15 +66,16 @@ watch(chartYear, () => {
     <section id="sy">
       <h2>
         <label>🗓️:</label>
-        <select v-model="chartYear">
-          <option v-for="year in [2025, 2026].sort((a, b) => b - a)" :key="year" :value="year">
+        <span class="years" role="group">
+          <button v-for="year in YEARS" :key="year" type="button" :class="{ active: selectedYears.includes(year) }"
+            :aria-pressed="selectedYears.includes(year)" @click="toggleYear(year)">
             {{ year }}
-          </option>
-        </select>
+          </button>
+        </span>
       </h2>
     </section>
-    <RevenueTable :data="revenueData" :year="chartYear" />
-    <RevenueChart :data="revenueData" :year="chartYear" />
+    <RevenueTable :data="revenueData" />
+    <RevenueChart :data="revenueData" />
     <ActivityTable :data="activityData" />
     <section id="sp">
       <h2>
@@ -80,14 +87,29 @@ watch(chartYear, () => {
         </select>
       </h2>
     </section>
-    <ActivityChart :data="activityData" :year="chartYear" :plant="selectedPlant" />
-    <ActivityWeekly :data="weeklyActivityData" :year="chartYear" :plant="selectedPlant" />
+    <ActivityChart :data="activityData" :plant="selectedPlant" />
+    <ActivityWeekly :data="weeklyActivityData" :plant="selectedPlant" />
   </div>
 </template>
 
 <style lang="css" scoped>
 #sy {
   grid-area: sy;
+}
+
+.years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button.active {
+    background-color: var(--secondary);
+
+    &:hover,
+    &:focus {
+      background-color: color-mix(in srgb, var(--secondary), var(--neutral));
+    }
+  }
 }
 
 #sp {
