@@ -2,7 +2,7 @@
 import type { YearlyActivityItem } from "@/scripts/types";
 import type { YearData } from "@/scripts/years";
 import { isPlantType, getPlantUnit } from "@/scripts/plants";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
@@ -31,9 +31,16 @@ const rows = computed(() => {
     }));
 });
 
-const gridColumns = computed(() =>
-    isCompare.value ? `1fr repeat(${years.value.length}, auto)` : "1fr 1fr"
-);
+// Visual pagination only: all rows are already loaded, this just limits how many are shown.
+// 11 per page: all plant types (22) fit on two pages.
+const PAGE_SIZE = 11;
+const page = ref(1);
+const totalPages = computed(() => Math.max(1, Math.ceil(rows.value.length / PAGE_SIZE)));
+const pageRows = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE));
+
+// Back to the first page when the selected years change; stay in range if rows shrink.
+watch(years, () => { page.value = 1; });
+watch(totalPages, (count) => { if (page.value > count) page.value = count; });
 
 function unitLabel(plant: string) {
     return isPlantType(plant) ? t(`common.unit.${getPlantUnit(plant)}`) : "";
@@ -44,25 +51,32 @@ function unitLabel(plant: string) {
 <template>
     <section id="at">
         <h2>{{ t("activityTable.title") }}</h2>
-        <ol :style="{ '--columns': gridColumns }">
-            <li v-if="isCompare" class="header">
-                <span></span>
-                <span v-for="year in years" :key="year">{{ year }}</span>
-            </li>
-            <li v-for="item in rows" :key="item.plant_type">
-                <template v-if="isCompare">
-                    <span>
-                        {{ t(`common.type.${item.plant_type}`) }}
-                        <small>{{ unitLabel(item.plant_type) }}</small>
-                    </span>
-                    <span v-for="(total, i) in item.totals" :key="years[i]">{{ total }}</span>
-                </template>
-                <template v-else>
-                    <span>{{ t(`common.type.${item.plant_type}`) }}</span>
-                    <span>{{ item.totals[0] }} {{ unitLabel(item.plant_type) }}</span>
-                </template>
-            </li>
-        </ol>
+
+        <div class="pagination" v-if="totalPages > 1">
+            <button type="button" :disabled="page === 1" @click="page--">‹</button>
+            <span>{{ page }} / {{ totalPages }}</span>
+            <button type="button" :disabled="page === totalPages" @click="page++">›</button>
+        </div>
+
+        <table>
+            <thead v-if="isCompare">
+                <tr>
+                    <th></th>
+                    <th v-for="year in years" :key="year" class="num">{{ year }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="item in pageRows" :key="item.plant_type">
+                    <td>
+                        <span class="plant">{{ t(`common.type.${item.plant_type}`) }}</span>
+                        <small class="unit">{{ unitLabel(item.plant_type) }}</small>
+                    </td>
+                    <td v-for="(total, i) in item.totals" :key="years[i]" class="num">
+                        {{ total }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </section>
 </template>
 
@@ -74,21 +88,58 @@ function unitLabel(plant: string) {
     min-width: 20rem;
 }
 
-ol {
-    gap: 0.5rem;
+table {
+    width: 100%;
+    border-collapse: collapse;
 }
 
-li {
-    display: grid;
-    grid-template-columns: var(--columns);
-    column-gap: 1rem;
+th,
+td {
+    border: none;
+    padding: 0.35rem 0;
+    vertical-align: top;
+    text-align: left;
 }
 
-.header {
+th+th,
+td+td {
+    padding-left: 1rem;
+}
+
+th {
     font-weight: 600;
 }
 
-small {
+.num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.plant,
+.unit {
+    display: block;
+}
+
+.unit {
     color: var(--text-muted);
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.pagination button {
+    padding: 0.25rem 0.75rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.pagination button:disabled {
+    opacity: 0.35;
+    cursor: default;
 }
 </style>

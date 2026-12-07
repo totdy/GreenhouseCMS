@@ -10,10 +10,10 @@ export interface YearData<T> {
 const YEAR_COLOR_VARS = ["--primary", "--secondary", "--info", "--warning", "--success"] as const;
 const YEAR_BG_COLOR_VARS = ["--primary05", "--secondary05", "--info05", "--warning05", "--success05"] as const;
 
-// Newest first, from the current year back to FIRST_YEAR.
+// Newest first, from next year (so it can be picked ahead of time) back to FIRST_YEAR.
 export function availableYears(): number[] {
   const years: number[] = [];
-  for (let year = new Date().getFullYear(); year >= FIRST_YEAR; year--) years.push(year);
+  for (let year = new Date().getFullYear() + 1; year >= FIRST_YEAR; year--) years.push(year);
   return years;
 }
 

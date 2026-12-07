@@ -168,11 +168,11 @@ async function confirmSubmit() {
             </dl>
 
             <h4>{{ t("addHarvest.validation.products") }}</h4>
-            <ul>
+            <ol>
                 <li v-for="(row, index) in rows" :key="index">
                     {{ t(`common.type.${row.plant_type}`) }} — {{ row.count }} - €{{ row.unit_price }}
                 </li>
-            </ul>
+            </ol>
 
             <div class="modalActions">
                 <button class="cancel" type="button" @click="closeValidationModal">{{ t("addHarvest.validation.cancel") }}</button>
@@ -268,8 +268,8 @@ dl div {
     border-bottom: 1px solid var(--border);
 }
 
-ul {
+ol {
     margin: 0.75rem 0 1.25rem;
-    padding-left: 1.25rem;
+    padding-left: 2rem;
 }
 </style>

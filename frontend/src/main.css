@@ -46,7 +46,7 @@
 
     --danger: hsl(7 47% 42%);
     --warning: hsl(53 100% 17%);
-    --warning05: hsla(52, 49%, 46%, 0.5);    
+    --warning05: hsla(52, 49%, 46%, 0.5);
     --success: hsl(161 100% 19%);
     --success05: hsla(151, 41%, 51%, 0.5);
     --info: hsl(217 50% 44%);
@@ -64,10 +64,17 @@
 
 ul,
 ol {
-    list-style: none;
     display: flex;
     flex-direction: column;
     gap: 0;
+}
+
+ul {
+    list-style: none;
+}
+
+ol {
+    list-style: decimal;
 }
 
 a,
@@ -87,11 +94,13 @@ button {
 
     background-color: var(--primary);
 
-    &[type=submit], &.confirm {
+    &[type=submit],
+    &.confirm {
         background-color: var(--secondary);
     }
 
-    &.remove, &.cancel {
+    &.remove,
+    &.cancel {
         background-color: var(--danger);
     }
 
@@ -99,11 +108,13 @@ button {
     &:focus {
         background-color: color-mix(in srgb, var(--primary), var(--neutral));
 
-        &[type=submit], &.confirm {
+        &[type=submit],
+        &.confirm {
             background-color: color-mix(in srgb, var(--secondary), var(--neutral));
         }
 
-        &.remove, &.cancel {
+        &.remove,
+        &.cancel {
             background-color: color-mix(in srgb, var(--danger), var(--neutral));
         }
     }
