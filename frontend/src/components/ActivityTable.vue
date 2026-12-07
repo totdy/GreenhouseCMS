@@ -32,8 +32,8 @@ const rows = computed(() => {
 });
 
 // Visual pagination only: all rows are already loaded, this just limits how many are shown.
-// 11 per page: all plant types (22) fit on two pages.
-const PAGE_SIZE = 11;
+// 12 per page: all plant types (23) fit on two pages.
+const PAGE_SIZE = 12;
 const page = ref(1);
 const totalPages = computed(() => Math.max(1, Math.ceil(rows.value.length / PAGE_SIZE)));
 const pageRows = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE));
