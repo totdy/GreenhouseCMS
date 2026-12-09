@@ -1,4 +1,5 @@
 import type {
+  HarvestIn,
   HarvestPayload,
   HarvestsAllResponse,
   YearlyActivityList,
@@ -20,6 +21,17 @@ export async function AddHarvests(payload: HarvestPayload) {
 
   if (!response.ok) throw new Error(`Error: ${response.statusText}`)
   return response.json() as Promise<{ success: boolean; inserted: number }>
+}
+
+export async function UpdateHarvest(id: number, harvest: HarvestIn) {
+  const response = await fetch(`${BASE_URL}/harvests/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(harvest),
+  })
+
+  if (!response.ok) throw new Error(`Error: ${response.statusText}`)
+  return response.json() as Promise<{ success: boolean }>
 }
 
 export async function GetHarvestsAll(page: number = 1): Promise<HarvestsAllResponse> {

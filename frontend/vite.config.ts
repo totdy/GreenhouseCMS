@@ -16,10 +16,11 @@ export default defineConfig({
     },
   },
   // `pnpm dev`: forward /api to a backend on :8000 (e.g. the docker-compose one), like nginx does.
+  // Set API_TARGET to point it at another backend, e.g. a throwaway one for testing.
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: process.env.API_TARGET ?? 'http://localhost:8000',
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

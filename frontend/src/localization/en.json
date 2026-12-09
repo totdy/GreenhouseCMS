@@ -85,7 +85,17 @@
     },
     "getHarvest": {
         "title": "Activity",
-        "empty": "No recent activity"
+        "empty": "No recent activity",
+        "btn": {
+            "edit": "Edit",
+            "save": "Save",
+            "cancel": "Cancel"
+        },
+        "msg": {
+            "saving": "Saving",
+            "saved": "Changes saved",
+            "invalid": "Fill in every field with a valid value"
+        }
     },
     "addHarvest": {
         "title": "Add Harvest",

@@ -20,13 +20,5 @@ export function useHarvest() {
     }
   }
 
-  function nextPage() {
-    if (currentPage.value < totalPages.value) loadPage(currentPage.value + 1)
-  }
-
-  function prevPage() {
-    if (currentPage.value > 1) loadPage(currentPage.value - 1)
-  }
-
-  return { harvests, loadingHarvests, currentPage, totalPages, loadPage, nextPage, prevPage }
+  return { harvests, loadingHarvests, currentPage, totalPages, loadPage }
 }

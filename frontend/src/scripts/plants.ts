@@ -32,8 +32,9 @@ export const PLANT_LIST = Object.keys(PLANT_TYPES) as PlantType[]
 
 export const DEFAULT_PLANT: PlantType = "Cucumber"
 
+// Own keys only: `in` would also accept inherited names like "toString".
 export function isPlantType(value: string): value is PlantType {
-  return value in PLANT_TYPES
+  return Object.hasOwn(PLANT_TYPES, value)
 }
 
 export function getPlantUnit(plant: PlantType): CountUnit {

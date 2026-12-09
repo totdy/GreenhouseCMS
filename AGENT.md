@@ -38,6 +38,7 @@ GreenhouseCMS/
 │       │   ├── RevenueChart.vue / RevenueTable.vue
 │       │   ├── AddHarvest.vue / GetHarvest.vue
 │       │   ├── PopUp.vue / ThemeToggle.vue / LocalizationSelect.vue
+│       │   ├── PaginationControls.vue  # Shared ‹ page / total › control (v-model page)
 │       └── scripts/
 │           ├── api.ts         # fetch() to FastAPI (BASE_URL in file)
 │           ├── types.ts       # TS types aligned with API payloads
@@ -165,13 +166,19 @@ CORS is open (`allow_origins=["*"]`) for local/dev. The frontend sends requests 
 
 **RevenueTable** — yearly sum and average monthly revenue (current year divides by months elapsed). Compare: one row per year, newest first.
 
-**ActivityTable** — borderless `<table>`: plant name with its unit on a second line, right-aligned totals, one column per year when comparing (newest first). Client-side pagination only (no API paging): `PAGE_SIZE` = 12 rows per page, so all 23 plant types fit on 2 pages (raise it if plants are added); resets to page 1 when the years change.
+**ActivityTable** — borderless `<table>`: plant name with its unit on a second line, right-aligned totals, one column per year when comparing (newest first). Client-side pagination only (no API paging, uses `PaginationControls`): `PAGE_SIZE` = 12 rows per page, so all 23 plant types fit on 2 pages (raise it if plants are added); resets to page 1 when the years change.
 
 Keep chart/table **transform logic inside components**, not in `types.ts` helpers. Charts start with empty datasets and build them in `applyData()`; use `syncDatasets()` so unchanged series animate in place and changed ones (e.g. switching to compare mode) are replaced.
 
+## Harvest list (`GetHarvest.vue`)
+
+Server-paginated list from `useHarvest()` (15 rows/page) with `PaginationControls` bound to `currentPage` / `loadPage`. Each row has an **Edit** button that turns it into inline inputs (type, destination, count, price, date); one row is edited at a time, Esc or Cancel discards, Save sends `PUT /harvests/{id}` via `UpdateHarvest` and reloads the current page. Changing page cancels an open edit.
+
+`PaginationControls` is the only pagination UI: it takes `v-model` (current page) and `totalPages`, and hides itself when there's one page. Reuse it rather than writing new prev/next buttons.
+
 ## Frontend API client (`api.ts`)
 
-Exported functions mirror backend routes: `AddHarvests`, `GetHarvestsAll`, `GetRevenueByYear`, `GetRevenueByMonth`, `GetActivityByYear`, `GetActivityByMonth`, `GetActivityByWeek`.
+Exported functions mirror backend routes: `AddHarvests`, `UpdateHarvest`, `GetHarvestsAll`, `GetRevenueByYear`, `GetRevenueByMonth`, `GetActivityByYear`, `GetActivityByMonth`, `GetActivityByWeek`.
 
 `BASE_URL` is the relative `/api`; nginx proxies that path to FastAPI (the root `nginx.conf` in the local stack, the frontend container's own `nginx.conf` when it runs on its own, Vite's dev proxy in `pnpm dev`), so the client works on localhost, LAN hosts, and deployed hosts without a hard-coded origin.
 
@@ -180,7 +187,7 @@ Exported functions mirror backend routes: `AddHarvests`, `GetHarvestsAll`, `GetR
 **Frontend** (from `frontend/`):
 
 - `pnpm install`
-- `pnpm dev` — Vite dev server; proxies `/api` to a backend on `localhost:8000` (e.g. the docker-compose one), so it shows real data
+- `pnpm dev` — Vite dev server; proxies `/api` to a backend on `localhost:8000` (e.g. the docker-compose one), so it shows real data. Set `API_TARGET=http://localhost:<port>` to proxy to a different backend instead; the `frontend-dev-test-api` launch config uses `:8011` for a throwaway test backend, so test data never reaches the real one
 - `pnpm build` — type-check + production build
 - `pnpm lint` — oxlint + eslint
 

@@ -3,6 +3,7 @@ import type { YearlyActivityItem } from "@/scripts/types";
 import type { YearData } from "@/scripts/years";
 import { isPlantType, getPlantUnit } from "@/scripts/plants";
 import { computed, ref, watch } from "vue";
+import PaginationControls from "./PaginationControls.vue";
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
@@ -42,6 +43,11 @@ const pageRows = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, p
 watch(years, () => { page.value = 1; });
 watch(totalPages, (count) => { if (page.value > count) page.value = count; });
 
+// Unknown names (e.g. a since-renamed key) show as-is rather than as a raw i18n key.
+function plantLabel(plant: string) {
+    return isPlantType(plant) ? t(`common.type.${plant}`) : plant;
+}
+
 function unitLabel(plant: string) {
     return isPlantType(plant) ? t(`common.unit.${getPlantUnit(plant)}`) : "";
 }
@@ -52,11 +58,7 @@ function unitLabel(plant: string) {
     <section id="at">
         <h2>{{ t("activityTable.title") }}</h2>
 
-        <div class="pagination" v-if="totalPages > 1">
-            <button type="button" :disabled="page === 1" @click="page--">‹</button>
-            <span>{{ page }} / {{ totalPages }}</span>
-            <button type="button" :disabled="page === totalPages" @click="page++">›</button>
-        </div>
+        <PaginationControls v-model="page" :total-pages="totalPages" />
 
         <table>
             <thead v-if="isCompare">
@@ -68,7 +70,7 @@ function unitLabel(plant: string) {
             <tbody>
                 <tr v-for="item in pageRows" :key="item.plant_type">
                     <td>
-                        <span class="plant">{{ t(`common.type.${item.plant_type}`) }}</span>
+                        <span class="plant">{{ plantLabel(item.plant_type) }}</span>
                         <small class="unit">{{ unitLabel(item.plant_type) }}</small>
                     </td>
                     <td v-for="(total, i) in item.totals" :key="years[i]" class="num">
@@ -123,23 +125,5 @@ th {
 
 .unit {
     color: var(--text-muted);
-}
-
-.pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-}
-
-.pagination button {
-    padding: 0.25rem 0.75rem;
-    font-size: 1.1rem;
-    cursor: pointer;
-}
-
-.pagination button:disabled {
-    opacity: 0.35;
-    cursor: default;
 }
 </style>
