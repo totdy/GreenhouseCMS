@@ -74,7 +74,7 @@ function unitLabel(plant: string) {
                         <small class="unit">{{ unitLabel(item.plant_type) }}</small>
                     </td>
                     <td v-for="(total, i) in item.totals" :key="years[i]" class="num">
-                        {{ total }}
+                        {{ total.toFixed(1) }}
                     </td>
                 </tr>
             </tbody>
