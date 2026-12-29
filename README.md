@@ -1,8 +1,9 @@
-<img width="1280" height="720" alt="greenhouseCMS1" src="https://github.com/user-attachments/assets/97654b7a-8cb0-4841-a6ba-beae0b02ca18" />
+<img width="1149" height="824" alt="Captura de ecrã 2026-12-29, às 00 09 46" src="https://github.com/user-attachments/assets/6e0614a3-215b-42fb-98c2-5a64e0ad92d0" />
 <br>
-<img width="1280" height="720" alt="greenhouseCMS2" src="https://github.com/user-attachments/assets/6d457f1e-0d34-4526-8b11-4aa8e37085b7" />
+<img width="1150" height="826" alt="Captura de ecrã 2026-12-29, às 00 11 43" src="https://github.com/user-attachments/assets/a14a9b9f-8606-486a-960a-3011b0bcd1e7" />
 <br>
-<img width="1280" height="720" alt="greenhouseCMS3" src="https://github.com/user-attachments/assets/a86e1802-6ea7-43c6-836f-a6bf378eff7f" />
+<img width="1101" height="824" alt="Captura de ecrã 2026-12-29, às 00 14 34" src="https://github.com/user-attachments/assets/0389c0d5-cdc1-4fcb-8fb7-c659a8d12044" />
+
 
 ## Docker images
 
